@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Защита проекта и нейросети</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+  /* Навигация */
+  .nav-bar {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    background: rgba(15,15,26,0.95); backdrop-filter: blur(10px);
+    border-bottom: 1px solid #2a2a3e;
+    display: flex; justify-content: center; gap: 0;
+  }
+  .nav-btn {
+    padding: 18px 32px; cursor: pointer; border: none;
+    background: transparent; color: #888; font-size: 15px;
+    font-weight: 500; transition: all 0.3s; position: relative;
+    letter-spacing: 0.3px;
+  }
+  .nav-btn:hover { color: #fff; background: rgba(255,255,255,0.03); }
+  .nav-btn.active { color: #7c6cf0; }
+  .nav-btn.active::after {
+    content: ''; position: absolute; bottom: 0; left: 20%; width: 60%;
+    height: 3px; background: #7c6cf0; border-radius: 3px 3px 0 0;
+  }
+  /* Ступеньки-индикатор */
+  .steps-indicator {
+    display: flex; justify-content: center; align-items: center;
+    gap: 12px; padding: 16px 0; margin-top: 70px;
+    background: linear-gradient(180deg, rgba(124,108,240,0.06) 0%, transparent 100%);
+  }
+  .step-dot {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700;
+    border: 2px solid #2a2a3e; color: #555;
+    transition: all 0.4s; cursor: pointer;
+  }
+  .step-dot.active { border-color: #7c6cf0; color: #fff; background: #7c6cf0; box-shadow: 0 0 20px rgba(124,108,240,0.3); }
+  .step-line { width: 60px; height: 2px; background: #2a2a3e; transition: background 0.4s; }
+  .step-line.active { background: #7c6cf0; }
+
+  /* Страницы */
+  .page { display: none; max-width: 860px; margin: 0 auto; padding: 40px 24px 100px; }
+  .page.active { display: block; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  h1 { font-size: 32px; font-weight: 800; color: #fff; margin-bottom: 8px; line-height: 1.3; }
+  .subtitle { color: #888; font-size: 16px; margin-bottom: 36px; border-left: 3px solid #7c6cf0; padding-left: 16px; }
+
+  h2 { font-size: 22px; font-weight: 700; color: #fff; margin: 40px 0 16px; display: flex; align-items: center; gap: 10px; }
+  h2 .icon { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+  h3 { font-size: 17px; font-weight: 600; color: #ccc; margin: 24px 0 10px; }
+
+  p { line-height: 1.75; color: #b0b0c0; margin-bottom: 14px; font-size: 15px; }
+  ul { list-style: none; margin: 12px 0 20px; }
+  ul li { padding: 8px 0 8px 28px; position: relative; line-height: 1.6; color: #b0b0c0; font-size: 15px; }
+  ul li::before { content: '▸'; position: absolute; left: 4px; color: #7c6cf0; font-weight: 700; }
+
+  /* Карточки-планы */
+  .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0; }
+  .plan {
+    background: #1a1a2e; border: 1px solid #2a2a3e; border-radius: 14px;
+    padding: 24px; transition: all 0.3s; position: relative;
+  }
+  .plan:hover { border-color: #7c6cf0; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,108,240,0.1); }
+  .plan h3 { margin: 0 0 6px; font-size: 18px; color: #fff; }
+  .plan .price { font-size: 14px; color: #7c6cf0; font-weight: 600; margin-bottom: 14px; display: block; }
+  .plan ul { margin: 0; }
+  .plan ul li { font-size: 13px; padding: 4px 0 4px 20px; }
+  .plan ul li::before { content: '✓'; color: #4ade80; }
+  .plan { cursor: pointer; }
+  .plan.selected { border-color: #7c6cf0; background: linear-gradient(135deg, #1e1a35 0%, #251f45 100%); box-shadow: 0 0 25px rgba(124,108,240,0.2); }
+  .plan.selected::after {
+    content: 'Выбрано'; position: absolute; top: -10px; right: 16px;
+    background: #7c6cf0; color: #fff; font-size: 11px; font-weight: 700;
+    padding: 2px 12px; border-radius: 20px; letter-spacing: 0.5px;
+  }
+
+  code { background: #1a1a2e; padding: 2px 8px; border-radius: 6px; font-size: 13px; color: #a78bfa; border: 1px solid #2a2a3e; }
+
+  .block { background: #1a1a2e; border: 1px solid #2a2a3e; border-radius: 12px; padding: 20px; margin: 16px 0; }
+  .block-title { font-weight: 600; color: #fff; margin-bottom: 6px; font-size: 15px; }
+
+  .tip { border-left: 3px solid #4ade80; background: #0d1f12; padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+  .tip p { color: #9fdfb0; font-size: 14px; margin: 0; }
+  .warning { border-left: 3px solid #f59e0b; background: #1f180d; padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+  .warning p { color: #f5d08f; font-size: 14px; margin: 0; }
+
+  /* Прогресс навигация внизу */
+  .page-nav { display: flex; justify-content: space-between; margin-top: 50px; padding-top: 24px; border-top: 1px solid #2a2a3e; }
+  .page-nav button {
+    padding: 12px 28px; border: 1px solid #2a2a3e; border-radius: 10px;
+    background: #1a1a2e; color: #ccc; cursor: pointer; font-size: 14px;
+    font-weight: 500; transition: all 0.3s;
+  }
+  .page-nav button:hover { border-color: #7c6cf0; color: #fff; background: rgba(124,108,240,0.1); }
+  .page-nav button:disabled { opacity: 0.3; cursor: not-allowed; border-color: #2a2a3e; color: #555; background: transparent; }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 24px; }
+    .nav-btn { padding: 14px 16px; font-size: 13px; }
+    .step-line { width: 30px; }
+    .plans { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Навигация -->
+<div class="nav-bar">
+  <button class="nav-btn active" onclick="goTo(0)">DDoS защита</button>
+  <button class="nav-btn" onclick="goTo(1)">Нейросети</button>
+</div>
+
+<!-- Индикатор шагов -->
+<div class="steps-indicator">
+  <div class="step-dot active" onclick="goTo(0)">1</div>
+  <div class="step-line active"></div>
+  <div class="step-dot" onclick="goTo(1)">2</div>
+</div>
+
+<!-- ===== СТРАНИЦА 1: DDoS ===== -->
+<div class="page active" id="page-0">
+  <h1>Что такое DDoS атака и как от этого защитить свой проект?</h1>
+  <div class="subtitle">От нулевого бюджета до неограниченного — разбираем все уровни защиты</div>
+
+  <p><strong>DDoS</strong> (Distributed Denial of Service) — распределённая атака, при которой злоумышленники отправляют огромное количество запросов на сервер, делая его недоступным для реальных пользователей. Цель — перегрузить ресурсы (канал, CPU, память) и остановить работу сайта.</p>
+
+  <h2><span class="icon">🛡️</span> Базовые принципы защиты (бесплатно)</h2>
+  <p>Даже с нулевым бюджетом можно снизить риск. Вот что делается на уровне сервера и приложения:</p>
+
+  <div class="block">
+    <div class="block-title">Rate Limiting</div>
+    <p>Ограничьте количество запросов с одного IP в единицу времени. В Node.js это делается за 30 строк кода. В Nginx — парой директив:</p>
+    <code>limit_req_zone $binary_remote_addr zone=one:10m rate=10r/s;</code>
+  </div>
+
+  <div class="block">
+    <div class="block-title">Блокировка подозрительного трафика</div>
+    <p>Отключите ненужные HTTP методы, ограничьте размер тела запроса, настройте таймауты. Используйте fail2ban для автоматической блокировки подозрительных IP.</p>
+  </div>
+
+  <div class="block">
+    <div class="block-title">Кеширование</div>
+    <p>Статику отдавайте через CDN (Cloudflare — бесплатно) или настройте кеширование в Nginx. Кеш снимает до 90% нагрузки с сервера.</p>
+  </div>
+
+  <div class="tip">
+    <p><strong>Совет:</strong> Начните с Cloudflare Free (кеш, защита от L3/L4 атак) + rate limiting на сервере. Это покроет большинство аматорских атак.</p>
+  </div>
+
+  <h2><span class="icon">📊</span> Решения под любой бюджет</h2>
+  <p style="margin-bottom:8px">Нажмите на бюджет — получите план действий:</p>
+
+  <div class="plans" id="plans">
+    <div class="plan selected" data-plan="0" onclick="selectPlan(0)">
+      <h3>Бесплатно</h3>
+      <span class="price">$0</span>
+      <ul>
+        <li>Cloudflare Free (CDN + DDoS)</li>
+        <li>Rate limiting на сервере</li>
+        <li>Fail2ban / iptables</li>
+        <li>Кеширование в Nginx</li>
+        <li>Ограничение соединений</li>
+      </ul>
+    </div>
+
+    <div class="plan" data-plan="1" onclick="selectPlan(1)">
+      <h3>Бюджетно</h3>
+      <span class="price">$5–50/мес</span>
+      <ul>
+        <li>Cloudflare Pro ($20)</li>
+        <li>VPS с аппаратной защитой</li>
+        <li>WAF (ModSecurity)</li>
+        <li>Мониторинг (Prometheus + Grafana)</li>
+        <li>Автомасштабирование</li>
+      </ul>
+    </div>
+
+    <div class="plan" data-plan="2" onclick="selectPlan(2)">
+      <h3>Продвинутый</h3>
+      <span class="price">$200–2000/мес</span>
+      <ul>
+        <li>Cloudflare Business/Enterprise</li>
+        <li>Выделенный WAF</li>
+        <li>Anti-DDoS провайдер (Qrator, Voxility)</li>
+        <li>Геораспределённая инфраструктура</li>
+        <li>24/7 SOC мониторинг</li>
+      </ul>
+    </div>
+
+    <div class="plan" data-plan="3" onclick="selectPlan(3)">
+      <h3>Корпоративный</h3>
+      <span class="price">от $5000/мес</span>
+      <ul>
+        <li>Arbor / Radware / Akamai</li>
+        <li>Собственный DDoS-митигатор</li>
+        <li>AnyCDN + Multi-CDN</li>
+        <li>Выделенный канал 100 Gbps+</li>
+        <li>Полное резервирование</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="block" id="plan-detail">
+    <div class="block-title" id="plan-detail-title">Бесплатно — пошаговый план</div>
+    <div id="plan-detail-text"><p>1. Подключите Cloudflare Free — кеширование статики, HTTPS, защита от L3/L4 атак.</p><p>2. Настройте rate limiting на сервере (Nginx <code>limit_req</code> или встроенный в Node.js).</p><p>3. Установите fail2ban для автоматической блокировки подозрительных IP.</p><p>4. Ограничьте количество одновременных соединений с одного IP.</p></div>
+  </div>
+
+  <h2><span class="icon">⚡</span> Пример защиты на Node.js</h2>
+  <p>В этом проекте уже реализован reverse-proxy с rate limiting, чёрным/белым списками, контролем concurrent-соединений и ограничением размера запроса. Запустите:</p>
+  <div class="block">
+    <code>npm start</code> — прокси на порту 8080<br>
+    <code>npm run test-server</code> — тестовый сервер на порту 3000
+  </div>
+
+  <div class="warning">
+    <p><strong>Важно:</strong> Ни одно решение не даёт 100% гарантии. Атаки эволюционируют, поэтому защита должна регулярно обновляться и тестироваться.</p>
+  </div>
+
+  <!-- Навигация по страницам -->
+  <div class="page-nav">
+    <span></span>
+    <button onclick="goTo(1)">Нейросети →</button>
+  </div>
+</div>
+
+<!-- ===== СТРАНИЦА 2: Нейросети ===== -->
+<div class="page" id="page-1">
+  <h1>Нейросети и как они могут помочь</h1>
+  <div class="subtitle">Практическое руководство: от правильных промптов до интеграции в рабочие процессы</div>
+
+  <p>Нейросети (ИИ) — это уже не игрушка, а рабочий инструмент. Вопрос не в том, «стоит ли использовать», а в том, «как использовать максимально эффективно». Ниже — проверенные подходы и конкретные техники.</p>
+
+  <h2><span class="icon">🎯</span> Как правильно формулировать запросы (промпты)</h2>
+
+  <div class="block">
+    <div class="block-title">Правило 4К: Контекст + Цель + Формат + Ограничения</div>
+    <p>Плохо: <code>«Напиши код для сайта»</code></p>
+    <p>Хорошо: <code>«Напиши HTML-форму регистрации с валидацией на JavaScript. Используй синюю тему, поля: имя, email, пароль. Без фреймворков, чистый код.»</code></p>
+  </div>
+
+  <ul>
+    <li><strong>Давайте контекст:</strong> Кто аудитория? Какой стек технологий? Какой уровень сложности?</li>
+    <li><strong>Указывайте роль:</strong> «Ты — senior разработчик», «Ты — копирайтер»</li>
+    <li><strong>Дробите задачу:</strong> Один запрос — одна конкретная задача</li>
+    <li><strong>Уточняйте формат вывода:</strong> JSON, таблица, список, статья, код с комментариями</li>
+    <li><strong>Используйте итерации:</strong> Сначала общая структура, потом детали</li>
+  </ul>
+
+  <h2><span class="icon">💻</span> Нейросети для разработки</h2>
+
+  <div class="block">
+    <div class="block-title">GitHub Copilot / Cursor</div>
+    <p>Автодополнение кода, генерация функций, тестов, документации. Работает прямо в IDE. Для максимальной пользы — пишите хорошие комментарии и названия функций, модель понимает намерение.</p>
+  </div>
+
+  <div class="block">
+    <div class="block-title">ChatGPT / Claude / Gemini</div>
+    <p>Генерация кода, рефакторинг, отладка, код-ревью, написание тестов. Используйте для:</p>
+    <ul>
+      <li>Объяснения чужого кода</li>
+      <li>Написания boilerplate</li>
+      <li>Поиска багов (покажите ошибку + контекст)</li>
+      <li>Генерации миграций, схем БД, API-эндпоинтов</li>
+    </ul>
+  </div>
+
+  <div class="tip">
+    <p><strong>Лайфхак:</strong> Используйте ИИ как умного стажёра. Он генерирует — вы проверяете. Никогда не доверяйте коду вслепую, всегда проверяйте логику и безопасность.</p>
+  </div>
+
+  <h2><span class="icon">✍️</span> Нейросети для контента и маркетинга</h2>
+  <ul>
+    <li><strong>Тексты:</strong> Написание статей, постов для соцсетей, рассылок, описаний товаров</li>
+    <li><strong>Перевод:</strong> DeepL + ИИ-проверка контекста дают лучшее качество</li>
+    <li><strong>SEO:</strong> Генерация мета-тегов, тайтлов, ключевых слов</li>
+    <li><strong>Дизайн:</strong> Midjourney / DALL-E для генерации изображений, логотипов, макетов</li>
+  </ul>
+
+  <h2><span class="icon">🔧</span> Интеграция ИИ в проект</h2>
+  <div class="block">
+    <div class="block-title">API нейросетей для своего приложения</div>
+    <p>OpenAI API, Anthropic API, Google AI API — добавьте ИИ-функциональность в любой проект:</p>
+    <ul>
+      <li>Чат-бот поддержки</li>
+      <li>Автоматическая модерация контента</li>
+      <li>Анализ тональности отзывов</li>
+      <li>Генерация персонализированных рекомендаций</li>
+      <li>Автоматическое тегирование и категоризация</li>
+    </ul>
+  </div>
+
+  <h2><span class="icon">⚠️</span> Ошибки при работе с нейросетями</h2>
+  <div class="warning">
+    <p><strong>Главная ошибка:</strong> ждать готового решения. Нейросеть — инструмент, а не волшебная палочка. Вы должны понимать, что вы делаете, и контролировать результат.</p>
+  </div>
+  <ul>
+    <li><strong>Hallucinations:</strong> ИИ может уверенно врать. Проверяйте факты</li>
+    <li><strong>Утечка данных:</strong> Не отправляйте в публичные модели (ChatGPT) чувствительные данные, пароли, коммерческую информацию</li>
+    <li><strong>Копирайт:</strong> Сгенерированный код может быть под лицензией — проверяйте</li>
+    <li><strong>Зависимость:</strong> Не теряйте навыки. ИИ должен ускорять, а не заменять мышление</li>
+  </ul>
+
+  <h2><span class="icon">🚀</span> Пошаговый план внедрения</h2>
+  <ul>
+    <li><strong>1.</strong> Начните с бесплатных инструментов: ChatGPT, Claude, GitHub Copilot (пробный период)</li>
+    <li><strong>2.</strong> Освойте промпт-инжиниринг — потратьте день на практику</li>
+    <li><strong>3.</strong> Интегрируйте ИИ в ежедневные задачи: написание кода, документации, тестов</li>
+    <li><strong>4.</strong> Подключите API нейросети в проект для автоматизации</li>
+    <li><strong>5.</strong> Соберите библиотеку эффективных промптов под свои задачи</li>
+  </ul>
+
+  <div class="page-nav">
+    <button onclick="goTo(0)">← DDoS защита</button>
+    <span></span>
+  </div>
+</div>
+
+<script>
+let currentPage = 0;
+
+function goTo(index) {
+  // Обновить страницы
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + index).classList.add('active');
+
+  // Обновить навигацию
+  document.querySelectorAll('.nav-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i === index);
+  });
+
+  // Обновить индикатор
+  document.querySelectorAll('.step-dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i <= index);
+  });
+  document.querySelectorAll('.step-line').forEach((line, i) => {
+    line.classList.toggle('active', i < index);
+  });
+
+  // Прокрутка вверх
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  currentPage = index;
+}
+
+// Планы защиты
+const planData = [
+  {
+    title: 'Бесплатно — пошаговый план',
+    html: '<p>1. Подключите Cloudflare Free — кеширование статики, HTTPS, защита от L3/L4 атак.</p><p>2. Настройте rate limiting на сервере (Nginx <code>limit_req</code> или встроенный в Node.js).</p><p>3. Установите fail2ban для автоматической блокировки подозрительных IP.</p><p>4. Ограничьте количество одновременных соединений с одного IP.</p>'
+  },
+  {
+    title: 'Бюджетно — пошаговый план',
+    html: '<p>1. Cloudflare Pro ($20/мес) — расширенные правила WAF и DDoS-защита.</p><p>2. Используйте VPS с аппаратной защитой от DDoS (например, Selectel, FirstVDS).</p><p>3. Настройте ModSecurity как WAF на уровне приложения.</p><p>4. Внедрите мониторинг (Prometheus + Grafana) для отслеживания аномалий.</p><p>5. Настройте автомасштабирование (Horizontal Pod Autoscaler в Kubernetes).</p>'
+  },
+  {
+    title: 'Продвинутый — пошаговый план',
+    html: '<p>1. Cloudflare Business ($200/мес) или Enterprise — полная защита на границе сети.</p><p>2. Подключите выделенный WAF (Wallarm, Imperva) с custom-правилами.</p><p>3. Используйте Anti-DDoS провайдера (Qrator, Voxility) с фильтрацией на уровне ядра.</p><p>4. Разверните инфраструктуру в нескольких регионах (AWS/GCP multi-region).</p><p>5. Закажите 24/7 SOC мониторинг с выделенной командой реагирования.</p>'
+  },
+  {
+    title: 'Корпоративный — пошаговый план',
+    html: '<p>1. Установите аппаратный митигатор (Arbor, Radware) на upstream-канале.</p><p>2. Подключите Multi-CDN (Akamai + Cloudflare + Fastly) для распределения нагрузки.</p><p>3. Обеспечьте выделенный канал связи от 100 Gbps с BGP-анонсами.</p><p>4. Разверните Anycast-сеть для распределения трафика по PoP-точкам.</p><p>5. Полное резервирование на всех уровнях: сети, серверы, БД, ЦОД.</p>'
+  }
+];
+
+function selectPlan(index) {
+  document.querySelectorAll('.plan').forEach(p => p.classList.remove('selected'));
+  document.querySelector(`.plan[data-plan="${index}"]`).classList.add('selected');
+  document.getElementById('plan-detail-title').textContent = planData[index].title;
+  document.getElementById('plan-detail-text').innerHTML = planData[index].html;
+}
+
+// Клавиатурная навигация
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' && currentPage < 1) goTo(currentPage + 1);
+  if (e.key === 'ArrowLeft' && currentPage > 0) goTo(currentPage - 1);
+});
+</script>
+</body>
+</html>
